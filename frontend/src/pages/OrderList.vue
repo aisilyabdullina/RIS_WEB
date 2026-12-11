@@ -7,6 +7,7 @@ import { getOrders } from '../api/orders.js'
 // Четыре взаимоисключающих состояния списка: 'loading' | 'empty' | 'data' | 'error'
 const screen = ref('loading')
 const errorMessage = ref('')
+const refreshKey = ref(0)
 
 async function loadOrders() {
   screen.value = 'loading'
@@ -21,6 +22,8 @@ async function loadOrders() {
     screen.value = 'error'
   }
 }
+
+async function refreshOrders() { await loadOrders() }
 
 onMounted(() => {
   loadOrders()
@@ -46,7 +49,7 @@ onMounted(() => {
       </button>
     </div>
 
-    <OrderTable v-else :items="items" />
+    <OrderTable v-else :items="items" @changed="refreshOrders" />
   </section>
 </template>
 
