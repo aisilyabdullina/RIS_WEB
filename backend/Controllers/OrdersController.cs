@@ -14,7 +14,13 @@ public class OrdersController : ControllerBase
     public OrdersController(IOrderService orderService, ILogger<OrdersController> logger) { _orderService=orderService; _logger=logger; }
 
     [HttpGet]
-    public ActionResult<IReadOnlyList<OrderResponse>> GetAll() => Ok(_orderService.GetAll());
+    public ActionResult<IReadOnlyList<OrderResponse>> GetAll()
+    {
+        var all = _orderService.GetAll();
+        if (User.IsInRole("Engineer") && int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
+            all = all.Where(order => order.AssigneeUserId == userId).ToList();
+        return Ok(all);
+    }
 
     [HttpGet("{id:int}")]
     public ActionResult<OrderResponse> GetById(int id)
