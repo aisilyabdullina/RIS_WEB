@@ -42,8 +42,17 @@ var app = builder.Build();
 using (var scope = app.Services.CreateScope())
 {
     var logger=scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
-    try { var db=scope.ServiceProvider.GetRequiredService<AppDbContext>(); db.Database.Migrate(); DbSeeder.SeedIfEmpty(db); }
-    catch(Exception ex) { logger.LogError(ex,"Не удалось выполнить миграции или заполнить PostgreSQL."); }
+    try
+    {
+        var db=scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        db.Database.Migrate();
+        DbSeeder.SeedIfEmpty(db);
+    }
+    catch(Exception ex)
+    {
+        logger.LogCritical(ex,"Не удалось выполнить миграции или заполнить PostgreSQL. Запуск API остановлен.");
+        throw;
+    }
 }
 app.Use(async (context,next) => {
     try { await next(); }
