@@ -31,17 +31,19 @@ CREATE TABLE orders (
     description text NOT NULL CONSTRAINT orders_description_len_check
         CHECK (char_length(btrim(description)) BETWEEN 10 AND 500),
     model_id integer NOT NULL
-        REFERENCES controller_models(id) ON UPDATE CASCADE ON DELETE RESTRICT,
+        REFERENCES controller_models(id) ON DELETE RESTRICT,
     status text NOT NULL DEFAULT 'New' CONSTRAINT orders_status_check
         CHECK (status IN ('New', 'InProgress', 'Closed', 'Cancelled')),
     created_at timestamptz NOT NULL DEFAULT now(),
     created_by_user_id integer NOT NULL
-        REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT,
+        REFERENCES users(id) ON DELETE RESTRICT,
     assignee_user_id integer NULL
-        REFERENCES users(id) ON UPDATE CASCADE ON DELETE SET NULL
+        REFERENCES users(id) ON DELETE SET NULL
 );
 
 CREATE INDEX orders_status_idx ON orders(status);
 CREATE INDEX orders_model_id_idx ON orders(model_id);
+CREATE INDEX "IX_orders_created_by_user_id" ON orders(created_by_user_id);
+CREATE INDEX "IX_orders_assignee_user_id" ON orders(assignee_user_id);
 
 -- Пользователей и безопасные хэши паролей создаёт DbSeeder приложения.
