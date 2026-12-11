@@ -1,28 +1,17 @@
--- КонтрОрдер: начальные данные
--- Запуск: psql -d kontrorder -f db/seed.sql
-TRUNCATE TABLE orders, users, controller_models RESTART IDENTITY CASCADE;
+-- КонтрОрдер: дополнительные демонстрационные данные для лабораторной работы №9.
+-- Запускайте только ПОСЛЕ первого старта API: EF Core применит миграции,
+-- а DbSeeder создаст пользователей с корректными хэшами паролей.
+-- Скрипт не очищает таблицы и не перезаписывает существующие записи.
+-- Для обычного запуска приложения вручную выполнять этот файл не требуется.
 
--- 1. Справочник моделей контроллеров
 INSERT INTO controller_models (id, name, article, controller_type, io_count, protocol, stock_qty) VALUES
     (1, 'ПЛК-110', 'PLC-110', 'ПЛК', 16, 'Modbus RTU', 12),
     (2, 'ПЛК-120', 'PLC-120', 'ПЛК', 32, 'Modbus TCP', 5),
     (3, 'МВ-8DI8DO', 'IO-8DI8DO', 'Модуль ввода-вывода', 16, 'Modbus RTU', 20),
     (4, 'МВ-8AI', 'IO-8AI', 'Модуль ввода-вывода', 8, 'Modbus RTU', 9),
-    (5, 'КСУ-300', 'KSU-300', 'Контроллер локальной автоматики', 24, 'CAN', 3);
+    (5, 'КСУ-300', 'KSU-300', 'Контроллер локальной автоматики', 24, 'CAN', 3)
+ON CONFLICT DO NOTHING;
 
-SELECT setval(pg_get_serial_sequence('controller_models', 'id'), (SELECT MAX(id) FROM controller_models));
-
--- 2. Пользователи
-INSERT INTO users (id, full_name, email, role, password_hash) VALUES
-    (1, 'Мустафина Ляйсан Рашитовна', 'l.mustafina@incomsystem.local', 'Manager', ''),
-    (2, 'Ахметов Рустем Данилович', 'r.akhmetov@incomsystem.local', 'Engineer', ''),
-    (3, 'Сафина Гульнара Маратовна', 'g.safina@incomsystem.local', 'Engineer', ''),
-    (4, 'Фаттахов Ренат Ильгизович', 'r.fattakhov@incomsystem.local', 'Chief', ''),
-    (5, 'Хайруллин Тимур Азатович', 't.khairullin@incomsystem.local', 'Engineer', '');
-
-SELECT setval(pg_get_serial_sequence('users', 'id'), (SELECT MAX(id) FROM users));
-
--- 3. Заказы: представлены все четыре статуса
 INSERT INTO orders (id, number, title, description, model_id, status, created_at, created_by_user_id, assignee_user_id) VALUES
     (1, 'ЗК-2026-0001', 'Контроллеры для линии фасовки',
         '10 шт., интерфейс Modbus RTU, исполнение для цеха с повышенной температурой',
@@ -38,6 +27,10 @@ INSERT INTO orders (id, number, title, description, model_id, status, created_at
         2, 'Cancelled', '2026-11-04 16:45:00+03', 1, NULL),
     (5, 'ЗК-2026-0005', 'Модули ввода-вывода для компрессорной станции',
         '8 шт., 16 каналов дискретного ввода-вывода, интерфейс Modbus RTU',
-        3, 'New', '2026-11-05 11:00:00+03', 1, NULL);
+        3, 'New', '2026-11-05 11:00:00+03', 1, NULL)
+ON CONFLICT (number) DO NOTHING;
 
-SELECT setval(pg_get_serial_sequence('orders', 'id'), (SELECT MAX(id) FROM orders));
+SELECT setval(pg_get_serial_sequence('controller_models', 'id'),
+              GREATEST(COALESCE((SELECT MAX(id) FROM controller_models), 1), 1));
+SELECT setval(pg_get_serial_sequence('orders', 'id'),
+              GREATEST(COALESCE((SELECT MAX(id) FROM orders), 1), 1));
