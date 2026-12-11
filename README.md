@@ -31,7 +31,6 @@ dotnet user-secrets set "Jwt:Key" "CHANGE-THIS-TO-A-RANDOM-SECRET-OF-AT-LEAST-32
 При старте API EF Core применит миграции, затем DbSeeder добавит демонстрационные записи, если таблицы пусты.
 
 ### 2. Backend
-Для локальной разработки задайте отдельный JWT-ключ через User Secrets.
 ```bash
 cd backend
 dotnet restore
@@ -83,8 +82,8 @@ npm run dev
 13. [Лабораторная работа №13 — Предзащита](docs/reports/lab-13.md)
 
 ### Материалы ЛР13
-- [Методичка ЛР13 — Предзащита](https://martitrofan.github.io/ris-web-labs-2026/#/labs/13/method)
 - [Пояснительная записка курсовой работы](docs/kursovaya-zapiska.md)
+- [Матрица ролей и доступа](docs/role-matrix.md)
 - [Приёмочная проверка трёх критериев ЛР1](docs/acceptance-check.md)
 - [Журнал дефектов](docs/known-defects.md)
 - [Чек-лист предзащиты и демо на 7 минут](docs/predefense-check.md)
