@@ -49,7 +49,16 @@ public class OrdersController : ControllerBase
 
     [HttpPatch("{id:int}/status")]
     [Authorize(Roles="Engineer")]
-    public ActionResult<OrderResponse> ChangeStatus(int id,[FromBody] ChangeStatusRequest? request) => ToActionResult(_orderService.ChangeStatus(id,request));
+    public ActionResult<OrderResponse> ChangeStatus(int id,[FromBody] ChangeStatusRequest? request)
+    {
+        if(!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier),out var userId))
+            return Unauthorized(new ProblemDetails { Status=401, Title="Не удалось определить пользователя." });
+        var order=_orderService.GetById(id);
+        if(order is null) return NotFound(new ProblemDetails { Status=404, Title="Заказ не найден." });
+        if(order.AssigneeUserId != userId)
+            return Forbid();
+        return ToActionResult(_orderService.ChangeStatus(id,request));
+    }
 
     private ActionResult<OrderResponse> ToActionResult(ServiceResult<OrderResponse> result)
     {
