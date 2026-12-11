@@ -36,6 +36,15 @@ public static class DbSeeder
             foreach (var user in users) user.PasswordHash = hasher.HashPassword(user, "Demo123!");
             db.Users.AddRange(users); db.SaveChanges(); FixSequence(db, "users");
         }
+
+        // Existing databases created before password authentication receive a one-time demo hash.
+        // This is a local educational credential and must be replaced before any real deployment.
+        var hasherForExistingUsers = new PasswordHasher<User>();
+        var usersWithoutPassword = db.Users.Where(u => u.PasswordHash == "").ToList();
+        foreach (var user in usersWithoutPassword)
+            user.PasswordHash = hasherForExistingUsers.HashPassword(user, "Demo123!");
+        if (usersWithoutPassword.Count > 0) db.SaveChanges();
+
         if (!db.Orders.Any())
         {
             db.Orders.AddRange(
