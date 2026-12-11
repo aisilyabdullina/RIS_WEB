@@ -4,7 +4,7 @@ import { modelName } from '../modelCatalog.js'
 import { statusLabel } from '../statuses.js'
 import { currentUser } from '../authStore.js'
 import { getEngineers,assignOrder,changeOrderStatus } from '../api/orders.js'
-const props=defineProps({items:{type:Array,required:true}})
+defineProps({items:{type:Array,required:true}})
 const emit=defineEmits(['changed'])
 const engineers=ref([]),selected=ref({}),busy=ref({}),error=ref('')
 const transitions={New:['InProgress','Cancelled'],InProgress:['Closed','Cancelled'],Closed:[],Cancelled:[]}
