@@ -7,10 +7,11 @@
 |---|---|---|
 | POST `/api/auth/login` | Без токена | Вход по email и паролю; возвращает JWT и профиль пользователя |
 | GET `/api/orders` | Любая роль | Список заказов |
-| GET `/api/orders/{id}` | Любая роль | Заказ по id |
+| GET `/api/orders/{id}` | Любая роль | Заказ по id; Engineer — только назначенный ему |
 | POST `/api/orders` | Manager | Создание заказа; создатель определяется из токена |
 | PATCH `/api/orders/{id}/assignee` | Chief | Назначение пользователя с ролью Engineer |
 | PATCH `/api/orders/{id}/status` | Engineer | Изменение статуса назначенного заказа |
+| GET `/api/users/engineers` | Chief | Справочник инженеров для назначения |
 
 ## Вход
 `POST /api/auth/login`
