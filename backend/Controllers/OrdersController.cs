@@ -27,6 +27,8 @@ public class OrdersController : ControllerBase
     {
         var item=_orderService.GetById(id);
         if(item is null) return NotFound(new ProblemDetails { Status=404, Title="Запись не найдена", Detail=$"Заказ с id={id} не существует." });
+        if(User.IsInRole("Engineer") && int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier),out var userId) && item.AssigneeUserId != userId)
+            return Forbid();
         return Ok(item);
     }
 
