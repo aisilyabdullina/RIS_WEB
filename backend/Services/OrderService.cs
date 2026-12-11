@@ -113,7 +113,7 @@ public class OrderService : IOrderService
         _db.Orders.Add(created);
         _db.SaveChanges();
 
-        created.Number = $"ЗК-2026-{created.Id:D4}";
+        created.Number = $"ЗК-{DateTime.UtcNow.Year}-{created.Id:D4}";
         _db.SaveChanges();
 
         return ServiceResult<OrderResponse>.Success(MapToResponse(created));
