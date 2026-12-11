@@ -10,7 +10,7 @@
 
     <nav class="screen-nav" aria-label="Основная навигация">
       <router-link to="/" class="nav-link">Список</router-link>
-      <router-link to="/new" class="nav-link">Создать</router-link>
+      <router-link to="/orders/new" class="nav-link">Создать</router-link>
       <router-link to="/login" class="nav-link">Вход</router-link>
     </nav>
   </header>

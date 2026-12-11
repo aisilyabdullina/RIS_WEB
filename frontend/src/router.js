@@ -4,9 +4,10 @@ import OrderNew from './pages/OrderNew.vue'
 import Login from './pages/Login.vue'
 
 const routes = [
-  { path: '/', component: OrderList },
-  { path: '/new', component: OrderNew },
-  { path: '/login', component: Login }
+  { path: '/', name: 'orders', component: OrderList },
+  { path: '/orders/new', name: 'order-new', component: OrderNew },
+  { path: '/login', name: 'login', component: Login },
+  { path: '/:pathMatch(.*)*', redirect: '/' }
 ]
 
 const router = createRouter({

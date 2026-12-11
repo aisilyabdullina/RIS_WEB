@@ -53,6 +53,8 @@ async function onCreate() {
     errors.value.description = 'Описание: от 10 до 500 символов'
   }
 
+  if (Object.values(errors.value).some(Boolean)) return
+
   isSubmitting.value = true
 
   try {

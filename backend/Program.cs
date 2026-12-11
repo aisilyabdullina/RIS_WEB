@@ -5,7 +5,6 @@ using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Фиксируем HTTP-порт 5000 по умолчанию
 builder.WebHost.UseUrls("http://localhost:5000");
 
 builder.Services.AddControllers();
@@ -13,7 +12,14 @@ builder.Services.AddProblemDetails();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
-// Строка подключения читается по ключу ConnectionStrings:Default из user-secrets или переменных окружения
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("FrontendDev", policy =>
+        policy.WithOrigins("http://localhost:5173")
+              .AllowAnyHeader()
+              .AllowAnyMethod());
+});
+
 var connectionString = builder.Configuration.GetConnectionString("Default");
 if (string.IsNullOrWhiteSpace(connectionString))
 {
@@ -23,13 +29,12 @@ if (string.IsNullOrWhiteSpace(connectionString))
 
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(connectionString));
-
-// Сервис работает с AppDbContext (PostgreSQL), поэтому регистрируется как Scoped
 builder.Services.AddScoped<IOrderService, OrderService>();
 
 var app = builder.Build();
 
-// При старте применяем миграции и при пустых таблицах заполняем начальные данные
+// Миграции и seed выполняются при доступной БД. Если БД недоступна, API всё равно стартует,
+// а причина записывается в журнал; запросы к данным потребуют исправить подключение.
 using (var scope = app.Services.CreateScope())
 {
     var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
@@ -41,14 +46,10 @@ using (var scope = app.Services.CreateScope())
     }
     catch (Exception ex)
     {
-        logger.LogWarning(
-            "Database migration/seed skipped or failed on startup; error={ErrorType}; message={Message}",
-            ex.GetType().Name,
-            ex.Message);
+        logger.LogError(ex, "Не удалось выполнить миграции или заполнить начальные данные PostgreSQL.");
     }
 }
 
-// Безопасный перехват неожиданных ошибок (500): подробности пишутся в лог, клиенту уходит ProblemDetails без stack trace
 app.Use(async (context, next) =>
 {
     try
@@ -58,24 +59,17 @@ app.Use(async (context, next) =>
     catch (Exception ex)
     {
         var logger = context.RequestServices.GetRequiredService<ILogger<Program>>();
-        logger.LogError(
-            "UnhandledRequest failed; path={Path}; error={ErrorType}",
-            context.Request.Path.Value,
-            ex.GetType().Name);
-
+        logger.LogError(ex, "Необработанная ошибка запроса {Path}", context.Request.Path);
         if (!context.Response.HasStarted)
         {
             context.Response.StatusCode = StatusCodes.Status500InternalServerError;
             context.Response.ContentType = "application/problem+json";
-
-            var problem = new ProblemDetails
+            await context.Response.WriteAsJsonAsync(new ProblemDetails
             {
                 Status = StatusCodes.Status500InternalServerError,
                 Title = "Сервер не смог обработать запрос",
-                Detail = "Произошла внутренняя ошибка на сервере. Повторите попытку позже."
-            };
-
-            await context.Response.WriteAsJsonAsync(problem);
+                Detail = "Произошла внутренняя ошибка. Повторите попытку позже."
+            });
         }
     }
 });
@@ -86,6 +80,6 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
+app.UseCors("FrontendDev");
 app.MapControllers();
-
 app.Run();

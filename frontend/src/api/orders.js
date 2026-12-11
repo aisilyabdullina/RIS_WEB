@@ -1,72 +1,62 @@
 import { mockGetOrders, mockCreateOrder } from './mockOrders.js'
 
-// Источник данных: true — встроенные тестовые данные, false — запросы к серверу
-export const USE_MOCK = true
+// В .env.example по умолчанию используется mock. Для реального API задайте VITE_USE_MOCK=false.
+export const USE_MOCK = import.meta.env.VITE_USE_MOCK !== 'false'
+const baseUrl = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000').replace(/\/$/, '')
 
-const baseUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000'
-
-function createHttpError(status) {
-  let message = `Ошибка запроса (${status})`
-  if (status === 400) {
-    message = 'Проверьте поля'
-  } else if (status >= 500) {
-    message = 'Сервер не смог обработать запрос'
-  }
+function createHttpError(status, payload) {
+  const message = payload?.detail || payload?.title || (
+    status === 400 ? 'Проверьте заполнение полей' :
+    status === 401 ? 'Необходимо войти в систему' :
+    status === 403 ? 'Недостаточно прав для выполнения операции' :
+    status === 404 ? 'Заказ не найден' :
+    status === 409 ? 'Операция конфликтует с текущим состоянием заказа' :
+    status >= 500 ? 'Сервер не смог обработать запрос' :
+    `Ошибка запроса (${status})`
+  )
   const error = new Error(message)
   error.status = status
   return error
 }
 
-export async function getOrders() {
-  if (USE_MOCK) {
-    const response = await mockGetOrders()
-    if (!response.ok) {
-      throw createHttpError(response.status)
-    }
-    return response.data
-  }
-
+async function request(path, options = {}) {
   let response
   try {
-    response = await fetch(`${baseUrl}/api/orders`)
+    response = await fetch(`${baseUrl}${path}`, {
+      ...options,
+      headers: {
+        ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+        ...options.headers
+      }
+    })
   } catch {
-    const networkError = new Error('Нет связи с сервером')
-    networkError.isNetworkError = true
-    throw networkError
+    const error = new Error('Нет связи с сервером. Проверьте, запущен ли backend.')
+    error.isNetworkError = true
+    throw error
   }
 
-  if (!response.ok) {
-    throw createHttpError(response.status)
-  }
+  const payload = await response.json().catch(() => null)
+  if (!response.ok) throw createHttpError(response.status, payload)
+  return payload
+}
 
-  return await response.json()
+export async function getOrders() {
+  if (USE_MOCK) {
+    const result = await mockGetOrders()
+    if (!result.ok) throw createHttpError(result.status, result.data)
+    return result.data
+  }
+  return request('/api/orders')
 }
 
 export async function createOrder(body) {
   if (USE_MOCK) {
-    const response = await mockCreateOrder(body)
-    if (!response.ok) {
-      throw createHttpError(response.status)
-    }
-    return response.data
+    const result = await mockCreateOrder(body)
+    if (!result.ok) throw createHttpError(result.status, result.data)
+    return result.data
   }
-
-  let response
-  try {
-    response = await fetch(`${baseUrl}/api/orders`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body)
-    })
-  } catch {
-    const networkError = new Error('Нет связи с сервером')
-    networkError.isNetworkError = true
-    throw networkError
-  }
-
-  if (!response.ok) {
-    throw createHttpError(response.status)
-  }
-
-  return await response.json()
+  return request('/api/orders', {
+    method: 'POST',
+    body: JSON.stringify(body)
+  })
 }
