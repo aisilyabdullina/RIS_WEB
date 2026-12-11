@@ -26,11 +26,12 @@
 cd backend
 dotnet user-secrets init
 dotnet user-secrets set "ConnectionStrings:Default" "Host=localhost;Port=5432;Database=kontrorder;Username=postgres;Password=YOUR_PASSWORD"
+dotnet user-secrets set "Jwt:Key" "CHANGE-THIS-TO-A-RANDOM-SECRET-OF-AT-LEAST-32-BYTES"
 ```
 При старте API EF Core применит миграции, затем DbSeeder добавит демонстрационные записи, если таблицы пусты.
 
 ### 2. Backend
-Для локальной разработки используется ключ JWT из `appsettings.Development.json`. Для любого другого окружения обязательно задайте свой случайный секрет длиной не менее 32 байт через `JWT__KEY`, а строку БД через `CONNECTIONSTRINGS__DEFAULT`.
+Для локальной разработки задайте отдельный JWT-ключ через User Secrets (команда выше). Для любого другого окружения обязательно задайте свой случайный секрет длиной не менее 32 байт через `JWT__KEY`, а строку БД через `CONNECTIONSTRINGS__DEFAULT`. Секрет не хранится в Git; без него API завершит запуск с понятной ошибкой.
 ```bash
 cd backend
 dotnet restore
