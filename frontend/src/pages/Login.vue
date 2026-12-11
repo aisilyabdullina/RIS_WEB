@@ -1,108 +1,31 @@
 <script setup>
 import { ref } from 'vue'
-
-const login = ref('')
-const password = ref('')
+import { useRoute,useRouter } from 'vue-router'
+import { signIn } from '../api/auth.js'
+import { setCurrentUser } from '../authStore.js'
+const email=ref(''),password=ref(''),error=ref(''),loading=ref(false)
+const router=useRouter(),route=useRoute()
+async function submit(){
+ if(loading.value)return
+ loading.value=true;error.value=''
+ try{const user=await signIn(email.value.trim(),password.value);setCurrentUser(user);router.replace(typeof route.query.redirect==='string'?route.query.redirect:'/')}
+ catch(e){error.value=e.message||'Ошибка входа'}
+ finally{loading.value=false}
+}
 </script>
-
 <template>
-  <section aria-labelledby="login-heading">
-    <h2 id="login-heading">Вход в систему</h2>
-    <p class="section-hint">
-      Вход для сотрудников производственного участка.
-    </p>
-
-    <form class="card-form" @submit.prevent>
-      <div class="form-group">
-        <label for="login">Логин сотрудника</label>
-        <input
-          id="login"
-          v-model="login"
-          name="login"
-          type="text"
-          placeholder="manager"
-          required
-        />
-      </div>
-
-      <div class="form-group">
-        <label for="password">Пароль</label>
-        <input
-          id="password"
-          v-model="password"
-          name="password"
-          type="password"
-          placeholder="Введите пароль"
-          required
-        />
-      </div>
-
-      <button type="submit" class="primary-btn">Войти</button>
-    </form>
-  </section>
+ <section class="login-page">
+  <h2>Вход в систему</h2><p>Введите корпоративный email и пароль сотрудника.</p>
+  <form class="card-form" @submit.prevent="submit">
+   <div v-if="error" class="error" role="alert">{{error}}</div>
+   <label for="email">Корпоративный email</label>
+   <input id="email" v-model="email" type="email" autocomplete="username" required :disabled="loading" placeholder="name@incomsystem.local">
+   <label for="password">Пароль</label>
+   <input id="password" v-model="password" type="password" autocomplete="current-password" required :disabled="loading">
+   <button type="submit" :disabled="loading">{{loading?'Входим…':'Войти'}}</button>
+  </form>
+ </section>
 </template>
-
 <style scoped>
-h2 {
-  margin-top: 0;
-  font-size: 1.3rem;
-  color: #111827;
-}
-
-.section-hint {
-  margin-bottom: 16px;
-  font-size: 0.9rem;
-  color: #4b5563;
-}
-
-.card-form {
-  max-width: 560px;
-  padding: 20px;
-  background-color: #f9fafb;
-  border: 1px solid #d1d5db;
-  border-radius: 8px;
-}
-
-.form-group {
-  display: flex;
-  flex-direction: column;
-  margin-bottom: 16px;
-}
-
-.form-group label {
-  margin-bottom: 6px;
-  font-weight: 600;
-  font-size: 0.95rem;
-  color: #111827;
-}
-
-.form-group input {
-  padding: 10px 12px;
-  font-size: 0.95rem;
-  font-family: inherit;
-  color: #111827;
-  background-color: #ffffff;
-  border: 1px solid #9ca3af;
-  border-radius: 6px;
-}
-
-.form-group input:focus {
-  outline: 2px solid #2563eb;
-  border-color: #2563eb;
-}
-
-.primary-btn {
-  padding: 10px 20px;
-  font-size: 0.95rem;
-  font-weight: 600;
-  color: #ffffff;
-  background-color: #2563eb;
-  border: none;
-  border-radius: 6px;
-  cursor: pointer;
-}
-
-.primary-btn:hover {
-  background-color: #1d4ed8;
-}
+.login-page{max-width:520px}.card-form{display:grid;gap:12px;padding:22px;border:1px solid #d1d5db;border-radius:10px;background:#f9fafb}.card-form label{font-weight:600}.card-form input{padding:11px;border:1px solid #9ca3af;border-radius:6px;font:inherit}.card-form button{padding:11px 16px;border:0;border-radius:6px;background:#2563eb;color:white;font-weight:600;cursor:pointer}.card-form button:disabled{opacity:.6;cursor:wait}.error{padding:10px;background:#fef2f2;color:#991b1b;border-radius:6px}
 </style>
