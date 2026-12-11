@@ -36,8 +36,7 @@ if (!string.IsNullOrWhiteSpace(jwtKey) && Encoding.UTF8.GetByteCount(jwtKey) >= 
 }
 else
 {
-    // API не запускается в небезопасном режиме без ключа: endpoints, требующие входа, останутся закрыты.
-    builder.Services.AddAuthentication();
+    throw new InvalidOperationException("JWT signing key is missing. Configure Jwt:Key or JWT__KEY with at least 32 bytes.");
 }
 builder.Services.AddAuthorization();
 var app = builder.Build();
