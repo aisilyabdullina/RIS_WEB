@@ -11,41 +11,73 @@
 ## Стек и структура
 - Frontend: Vue 3, Vue Router, Vite.
 - Backend: ASP.NET Core Web API (.NET 8), EF Core, PostgreSQL.
-- `frontend/` — клиент; `backend/` — API; `db/` — SQL-схема; `docs/` — архитектура, требования, API и отчёты.
+- `frontend/` — клиент; `backend/` — API; `db/` — SQL-схема и запросы; `docs/` — архитектура, требования, API и отчёты.
+- `docker-compose.yml` — локальный PostgreSQL с постоянным томом данных.
 
 ## Требования
-- .NET 8 SDK, Node.js 20+, npm.
-- PostgreSQL 14+.
-- Доступные локальные порты 5000 и 5173.
+- Docker Desktop с Docker Compose.
+- .NET 8 SDK.
+- Node.js 20+ и npm.
+- Доступные локальные порты 5432, 5000 и 5173.
 
 ## Запуск локального стенда
 
-### 1. База данных
-Создайте PostgreSQL базу `kontrorder`. Настройте секрет подключения (не сохраняйте пароль в Git):
-```bash
-cd backend
-dotnet user-secrets init
-dotnet user-secrets set "ConnectionStrings:Default" "Host=localhost;Port=5432;Database=kontrorder;Username=postgres;Password=YOUR_PASSWORD"
-dotnet user-secrets set "Jwt:Key" "CHANGE-THIS-TO-A-RANDOM-SECRET-OF-AT-LEAST-32-BYTES"
-```
-При старте API EF Core применит миграции, затем DbSeeder добавит демонстрационные записи, если таблицы пусты.
+### 1. PostgreSQL
+В корне репозитория создайте локальный файл настроек и запустите контейнер базы данных:
 
-### 2. Backend
+**Windows PowerShell**
+```powershell
+Copy-Item .env.example .env
+docker compose up -d db
+docker compose ps
+```
+
+**Linux / macOS**
+```bash
+cp .env.example .env
+docker compose up -d db
+docker compose ps
+```
+
+Контейнер создаёт базу `kontrorder` и пользователя приложения. Данные сохраняются в Docker volume `kontrorder_pgdata`, поэтому обычная остановка контейнера их не удаляет.
+
+### 2. Backend и миграции
+Выполните из корня репозитория. Команды задают секреты только в локальном хранилище .NET User Secrets — пароль и JWT-ключ не попадут в Git:
+
 ```bash
 cd backend
+dotnet user-secrets set "ConnectionStrings:Default" "Host=localhost;Port=5432;Database=kontrorder;Username=kontrorder_user;Password=local_dev_password_change_me"
+dotnet user-secrets set "Jwt:Key" "REPLACE_WITH_RANDOM_SECRET_AT_LEAST_32_BYTES"
 dotnet restore
 dotnet run
 ```
+
+Перед реальным использованием замените демонстрационные пароль и JWT-ключ на собственные случайные значения. При первом запуске API EF Core автоматически применит миграции из `backend/Migrations/`, после чего `DbSeeder` добавит демонстрационные записи в пустые таблицы. Отдельно запускать `db/schema.sql` или `db/seed.sql` для обычного старта не нужно.
+
 API: http://localhost:5000 · Swagger (Development): http://localhost:5000/swagger.
 
 ### 3. Frontend
+В новом терминале:
+
 ```bash
 cd frontend
 npm install
 # скопируйте .env.example в .env; по умолчанию VITE_USE_MOCK=false
 npm run dev
 ```
+
 Клиент: http://localhost:5173.
+
+### Проверка PostgreSQL
+После запуска API можно проверить, что таблицы созданы:
+
+```bash
+docker compose exec db psql -U kontrorder_user -d kontrorder -c "\\dt"
+docker compose exec db psql -U kontrorder_user -d kontrorder -c "SELECT number, status FROM orders ORDER BY id;"
+```
+
+Остановить PostgreSQL без удаления данных: `docker compose down`.  
+Удалить контейнер и все данные базы: `docker compose down -v` (команда необратимо удаляет локальный том БД).
 
 ## Демонстрационные учётные записи
 При первой инициализации пустой БД создаются следующие пользователи. Для всех пароль: `Demo123!`.
