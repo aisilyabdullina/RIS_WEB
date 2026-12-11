@@ -18,7 +18,7 @@ INSERT INTO users (id, full_name, email, role, password_hash) VALUES
     (2, 'Ахметов Рустем Данилович', 'r.akhmetov@incomsystem.local', 'Engineer', ''),
     (3, 'Сафина Гульнара Маратовна', 'g.safina@incomsystem.local', 'Engineer', ''),
     (4, 'Фаттахов Ренат Ильгизович', 'r.fattakhov@incomsystem.local', 'Chief', ''),
-    (5, 'Хайруллин Тимур Азатович', 't.khairullin@incomsystem.local', 'Engineer');
+    (5, 'Хайруллин Тимур Азатович', 't.khairullin@incomsystem.local', 'Engineer', '');
 
 SELECT setval(pg_get_serial_sequence('users', 'id'), (SELECT MAX(id) FROM users));
 
