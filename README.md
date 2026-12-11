@@ -1,129 +1,76 @@
-# Разработка системы учёта заказов контроллеров на предприятии (КонтрОрдер)
+# КонтрОрдер — система учёта заказов контроллеров
 
-- **Студент:** Абдуллина Айсылу Фанисовна
-- **Группа:** ТРИС-1-23
-- **Курс:** Б1.В.ДЭ.01.02.02 · КГЭУ · семестр 1 · 2026/2027
-- **Заказчик:** АО «НИЦ «Инкомсистем»», производственный участок
-- **Стек:** Vue 3 (`:5173`) + ASP.NET Core (`:5000`) + EF Core + PostgreSQL (`:5432`)
+Курс: Б1.В.ДЭ.01.02.02 · КГЭУ · семестр 1 · 2026/2027
 
----
+| Поле | Значение |
+|---|---|
+| Студент | Абдуллина Айсылу Фанисовна |
+| Группа | ТРИС-1-23 |
+| Тема | Разработка системы учёта заказов контроллеров на предприятии (КонтрОрдер) |
+| Заказчик | АО «НИЦ „Инкомсистем“», производственный участок |
+| Главный объект | Заказ на контроллер |
+| Справочник | Модели контроллеров |
 
-## База данных PostgreSQL
+КонтрОрдер предназначен для регистрации и сопровождения заказов на контроллеры. Менеджер создаёт заказ, начальник производственного участка назначает инженера-наладчика, инженер выполняет заказ и меняет его статус.
 
-Скрипты лежат в папке `db/`:
-
-- `db/schema.sql` — таблицы `controller_models`, `users`, `orders`, ключи, ограничения `CHECK` и индексы;
-- `db/seed.sql` — начальные данные: 5 моделей, 5 пользователей и 5 заказов во всех четырёх статусах;
-- `db/queries.sql` — запросы с фильтрацией, сортировкой, `JOIN` и `GROUP BY`.
-
-Создание базы и загрузка данных:
-
-```bash
-psql -U postgres -c "CREATE DATABASE kontrorder;"
-psql -U postgres -d kontrorder -f db/schema.sql
-psql -U postgres -d kontrorder -f db/seed.sql
-psql -U postgres -d kontrorder -f db/queries.sql
-```
-
----
-
-## Сервер Backend: ASP.NET Core и EF Core
-
-### 1. Строка подключения
-
-Пароль не хранится в Git. Строка подключения задаётся через `dotnet user-secrets`:
-
-```bash
-cd backend
-dotnet user-secrets init
-dotnet user-secrets set "ConnectionStrings:Default" "Host=localhost;Port=5432;Database=kontrorder;Username=postgres;Password=ВАШ_ПАРОЛЬ"
-```
-
-Шаблон без пароля лежит в `backend/appsettings.example.json`.
-
-### 2. Миграции и запуск
-
-```bash
-cd backend
-dotnet restore
-dotnet ef database update
-dotnet run
-```
-
-Если база пуста, при запуске сервер применяет миграции и сам заполняет таблицы начальными данными.
-
-### 3. Адреса и маршруты
-
-- **Базовый адрес API:** `http://localhost:5000`
-- **Swagger UI:** `http://localhost:5000/swagger`
-- **Проверка работы процесса:** `GET /health` возвращает `200 OK` и `Healthy`
-- **Сведения о сервисе:** `GET /info`
-- **Маршруты заказов:**
-  - `POST /api/orders` — создать заказ: `201 Created` или `400 Bad Request`; сервер сам задаёт `id`, `number`, `status: "New"`, `assigneeUserId: null`
-  - `GET /api/orders` — список заказов: `200 OK`, пустой список возвращается как `[]`
-  - `GET /api/orders/{id}` — один заказ: `200 OK` или `404 Not Found`
-  - `PATCH /api/orders/{id}/assignee` — назначить исполнителя, `{ "assigneeUserId": 5 }`: `200 OK`, `400`, `404` или `409` для завершённого заказа
-  - `PATCH /api/orders/{id}/status` — сменить статус, `{ "status": "InProgress" }`: `200 OK`, `400`, `404` или `409` при недопустимом переходе и при переводе в `InProgress` без исполнителя
-
-Заказы сохраняются в PostgreSQL и после перезапуска сервера остаются на месте. Метод `DELETE` не используется: отмена заказа выполняется переводом в статус `Cancelled`. Вход, справочник моделей и проверка ролей описаны в `docs/api-contract.md` и на сервере пока не реализованы.
-
-При неожиданном сбое сервер пишет в лог одну строку без секретов, а клиенту возвращает `ProblemDetails` без `stack trace`.
-
-### 4. Коллекция Postman
-
-Коллекция с проверками `201`, `400`, `404`, `409` и обоих `PATCH`: `docs/api-collection/orders.postman_collection.json`.
-
----
-
-## Клиент Frontend: Vue 3 и Vite
-
-```bash
-cd frontend
-cp -n .env.example .env
-npm install
-npm run dev
-```
-
-Адрес клиента: `http://localhost:5173`. По умолчанию клиент работает на тестовых данных. Чтобы подключить сервер, в `frontend/src/api/orders.js` установите `USE_MOCK = false`.
-
----
-
-## Структура репозитория
+## Технологическая схема
 
 ```text
-RIS_WEB/
-├── README.md
-├── .gitignore
-├── db/
-│   ├── schema.sql                      ← таблицы, ключи, ограничения и индексы
-│   ├── seed.sql                        ← начальные данные
-│   └── queries.sql                     ← аналитические запросы
-├── docs/
-│   ├── project-proposal.md             ← заявка на тему
-│   ├── lab-01-requirements.md          ← требования и критерии приёмки
-│   ├── architecture.md                 ← архитектура системы
-│   ├── data-model.md                   ← ER-диаграмма, ключи, 3НФ, статусы
-│   ├── api-contract.md                 ← маршруты API и примеры JSON
-│   ├── requirements-matrix.md          ← трассировка требований
-│   ├── api-collection/
-│   │   └── orders.postman_collection.json
-│   └── reports/
-│       └── lab-02.md .. lab-10.md      ← отчёты по лабораторным работам 2–10
-├── frontend/
-│   ├── package.json, vite.config.js, index.html, .env.example
-│   └── src/
-│       ├── main.js, App.vue, router.js
-│       ├── ordersStore.js, modelCatalog.js, statuses.js
-│       ├── api/ (orders.js, mockOrders.js)
-│       ├── components/ (AppHeader.vue, OrderTable.vue)
-│       └── pages/ (OrderList.vue, OrderNew.vue, Login.vue)
-└── backend/
-    ├── backend.csproj, Program.cs
-    ├── appsettings.json, appsettings.example.json
-    ├── Controllers/ (SystemController.cs, OrdersController.cs)
-    ├── Dtos/ (CreateOrderRequest, OrderResponse, AssignAssigneeRequest, ChangeStatusRequest)
-    ├── Models/ (ControllerModel.cs, User.cs, Order.cs)
-    ├── Data/ (AppDbContext.cs, DbSeeder.cs)
-    ├── Migrations/                     ← миграция InitialCreate
-    └── Services/ (IOrderService.cs, OrderService.cs)
+Браузер ──► Vue 3 + Vite       http://localhost:5173
+                │ HTTP / JSON
+                ▼
+             ASP.NET Core Web API  http://localhost:5000
+                │ Entity Framework Core
+                ▼
+             PostgreSQL          localhost:5432
 ```
+
+## Роли
+
+- Менеджер по заказам — создание и просмотр заказов.
+- Начальник производственного участка — просмотр очереди и назначение исполнителя.
+- Инженер-наладчик — работа с назначенными заказами и изменение статуса.
+
+## План лабораторных работ
+
+| № | Тема | Основной результат |
+|---:|---|---|
+| 1 | Анализ предметной области и формирование требований | Описание процесса, роли, требования, критерии приёмки |
+| 2 | Архитектура системы и модель данных | Архитектурная схема, ER-модель, контракт API |
+| 3 | Vue 3: создание каркаса и экранов | Каркас клиента и три основных экрана |
+| 4 | Vue 3: компоненты, маршрутизация и единый интерфейс | Страницы, компоненты, маршруты |
+| 5 | Vue 3: формы, список заказов и локальное состояние | Форма создания и тестовый список |
+| 6 | Клиент API: запросы, mock-режим и обработка ошибок | HTTP-клиент, mock, состояния интерфейса |
+| 7 | ASP.NET Core: каркас серверного Web API | Запускаемый API, DTO, Swagger |
+| 8 | REST API: операции с заказами и бизнес-правила | CRUD-сценарии, назначение, статусы |
+| 9 | PostgreSQL: схема базы данных и SQL-запросы | Таблицы, ограничения, тестовые данные |
+| 10 | Entity Framework Core и сохранение данных | DbContext, миграции, постоянное хранение |
+| 11 | Аутентификация и разграничение прав пользователей | Вход, токены, проверка ролей |
+| 12 | Интеграция, комплексное тестирование и развёртывание | Сквозной сценарий, тесты, инструкция запуска |
+| 13 | Приёмочные испытания и подготовка к защите | Чек-лист приёмки, дефекты, план демонстрации |
+
+## Отчёты
+
+Все тринадцать отчётов находятся в [docs/reports](docs/reports/). Каждый отчёт содержит цель, задачи, описание выполнения, артефакты, порядок проверки и контрольные вопросы с ответами.
+
+- [ЛР1](docs/reports/lab-01.md) · [ЛР2](docs/reports/lab-02.md) · [ЛР3](docs/reports/lab-03.md) · [ЛР4](docs/reports/lab-04.md) · [ЛР5](docs/reports/lab-05.md)
+- [ЛР6](docs/reports/lab-06.md) · [ЛР7](docs/reports/lab-07.md) · [ЛР8](docs/reports/lab-08.md) · [ЛР9](docs/reports/lab-09.md) · [ЛР10](docs/reports/lab-10.md)
+- [ЛР11](docs/reports/lab-11.md) · [ЛР12](docs/reports/lab-12.md) · [ЛР13](docs/reports/lab-13.md)
+
+## Структура проекта
+
+- `frontend/` — клиент Vue 3 + Vite.
+- `backend/` — ASP.NET Core Web API.
+- `db/` — SQL-схема, учебные данные и запросы.
+- `docs/` — требования, архитектура, модель данных, API-контракт и отчёты.
+- `docs/reports/` — последовательность из 13 лабораторных работ.
+
+## Примечание о статусе выполнения
+
+Этот план задаёт структуру семестровой работы. Отчёт описывает требуемые действия и критерии проверки; фактические результаты, скриншоты, HTTP-ответы и отметки о прохождении нужно вносить после выполнения соответствующего шага. Наличие описания теста не означает, что тест уже проведён.
+
+## Следующие этапы
+
+1. Сверить текущий код frontend/backend с требованиями ЛР1–ЛР2.
+2. Устранить расхождения между документацией и реализацией.
+3. Выполнить лабораторные работы последовательно и добавить реальные подтверждения проверок.
