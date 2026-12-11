@@ -24,3 +24,5 @@ export async function createOrder(body){
 }
 export async function assignOrder(id,assigneeUserId){return request(`/api/orders/${id}/assignee`,{method:'PATCH',body:JSON.stringify({assigneeUserId})})}
 export async function changeOrderStatus(id,status){return request(`/api/orders/${id}/status`,{method:'PATCH',body:JSON.stringify({status})})}
+
+export async function getEngineers(){return request('/api/users/engineers')}
