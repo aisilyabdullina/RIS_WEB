@@ -16,7 +16,7 @@ SELECT setval(pg_get_serial_sequence('controller_models', 'id'), (SELECT MAX(id)
 INSERT INTO users (id, full_name, email, role, password_hash) VALUES
     (1, 'Мустафина Ляйсан Рашитовна', 'l.mustafina@incomsystem.local', 'Manager', ''),
     (2, 'Ахметов Рустем Данилович', 'r.akhmetov@incomsystem.local', 'Engineer', ''),
-    (3, 'Сафина Гульнара Маратовна', 'g.safina@incomsystem.local', 'Engineer'),
+    (3, 'Сафина Гульнара Маратовна', 'g.safina@incomsystem.local', 'Engineer', ''),
     (4, 'Фаттахов Ренат Ильгизович', 'r.fattakhov@incomsystem.local', 'Chief', ''),
     (5, 'Хайруллин Тимур Азатович', 't.khairullin@incomsystem.local', 'Engineer');
 
